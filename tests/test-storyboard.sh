@@ -1,0 +1,84 @@
+#!/bin/zsh
+# Storyboard canevas : retouches posées/enlevées, refus des injections, retouche perdue, voix retrouvée.
+set -u
+ICI="${0:A:h}"; SB="$ICI/.."
+T=$(mktemp -d); trap 'rm -rf "${T:?}"' EXIT
+ok=0; ko=0
+cas() { if eval "$2"; then ok=$((ok+1)); else ko=$((ko+1)); echo "ÉCHEC : $1"; fi; }
+
+mkdir -p "$T/v/compo/assets" "$T/v/compo/storyboard"
+cat > "$T/v/compo/index.html" <<'EOF'
+<!doctype html><html><body><div id="root" data-composition-id="main" data-duration="2.00">
+<div class="sec" id="p0"><div class="t">Titre</div></div>
+<video id="face" src="assets/face.mp4" muted data-start="0"></video></div></body></html>
+EOF
+P() { python3 -c "import sys; sys.path.insert(0,'$SB'); import serveur as S; from pathlib import Path; c=Path('$T/v/compo'); $1"; }
+
+# 1. une retouche est posée entre les marqueurs, et deux passes donnent le même fichier
+echo '{"#p0 > div:nth-child(1)": {"x": 12, "y": -4, "couleur": "#e3b23c", "texte": "Neuf"}}' > "$T/v/compo/retouches.json"
+P "S.appliquer(c)"; cp "$T/v/compo/index.html" "$T/a.html"; P "S.appliquer(c)"
+cas "retouche posée" 'grep -q "translate:12.0px -4.0px !important" "$T/v/compo/index.html" && grep -q "Neuf" "$T/v/compo/index.html"'
+cas "appliquer idempotent" 'cmp -s "$T/a.html" "$T/v/compo/index.html"'
+
+# 2. plus de retouches : le bloc disparaît, la composition revient à l'identique
+echo '{}' > "$T/v/compo/retouches.json"; P "S.appliquer(c)"
+cas "bloc retiré" '! grep -q "retouches:debut" "$T/v/compo/index.html"'
+
+# 3. injections refusées (accolade dans un sélecteur, couleur qui n'est pas un #hex, propriété inconnue)
+cas "sélecteur avec accolade refusé" '! P "S.valider({\"#a}body{x\": {\"x\": 1}})" 2>/dev/null'
+cas "couleur non hex refusée" '! P "S.valider({\"#a\": {\"couleur\": \"red;background:url(x)\"}})" 2>/dev/null'
+cas "propriété inconnue refusée" '! P "S.valider({\"#a\": {\"onclick\": 1}})" 2>/dev/null'
+
+# 4. une retouche dont l'élément a disparu après reconstruction est signalée
+echo '{"#disparu > span:nth-child(1)": {"x": 3}}' > "$T/v/compo/retouches.json"
+cas "retouche perdue signalée" '! python3 "$SB/serveur.py" controle "$T/v/compo" >/dev/null'
+echo '{"#p0": {"x": 3}}' > "$T/v/compo/retouches.json"; P "S.appliquer(c)"
+cas "retouche valide acceptée" 'python3 "$SB/serveur.py" controle "$T/v/compo" >/dev/null'
+
+# 4b. relecture du 2026-11-25 : texte qui ferme le script, fichier corrompu, sélecteur sans id, faux id
+echo '{"#p0": {"texte": "</script><img src=x onerror=alert(1)>"}}' > "$T/v/compo/retouches.json"; P "S.appliquer(c)"
+cas "texte : </script> échappé" '! grep -q "</script><img" "$T/v/compo/index.html"'
+echo '{"#p0": {"x": 1' > "$T/v/compo/retouches.json"
+cas "retouches.json corrompu : refus, rien d'\''écrasé" '! P "S.appliquer(c)" 2>/dev/null && grep -q "\"x\": 1" "$T/v/compo/retouches.json"'
+echo '{"body > p:nth-child(9)": {"x": 3}}' > "$T/v/compo/retouches.json"; P "S.appliquer(c)"
+cas "sélecteur sans id : perte vue" '! python3 "$SB/serveur.py" controle "$T/v/compo" >/dev/null'
+echo '{"#t": {"x": 3}}' > "$T/v/compo/retouches.json"; P "S.appliquer(c)"
+sed -i "" 's/class="t"/class="t" data-id="t"/' "$T/v/compo/index.html"
+cas "data-id ne passe pas pour un id" '! python3 "$SB/serveur.py" controle "$T/v/compo" >/dev/null'
+echo '{"#p0 > div:nth-child(1)": {"x": 3}}' > "$T/v/compo/retouches.json"
+cas "bloc non reposé : signalé" '! python3 "$SB/serveur.py" controle "$T/v/compo" >/dev/null'
+P "S.appliquer(c)"
+cas "chemin depuis un id, bloc posé : accepté" 'python3 "$SB/serveur.py" controle "$T/v/compo" >/dev/null'
+cas "sélecteur hors grammaire refusé" '! P "S.valider({\"div.t\": {\"x\": 1}})" 2>/dev/null'
+
+# 5. la voix : la composition coupe tout son, on prend le fichier du dossier dont la durée colle
+ffmpeg -v error -f lavfi -i color=c=black:s=64x64:d=2 -c:v libx264 -pix_fmt yuv420p "$T/v/compo/assets/face.mp4"
+ffmpeg -v error -f lavfi -i color=c=black:s=64x64:d=2 -f lavfi -i sine=f=440:d=2 -shortest -c:v libx264 -pix_fmt yuv420p -c:a aac "$T/v/x.reel.mp4"
+ffmpeg -v error -f lavfi -i sine=f=440:d=5 "$T/v/autre.wav"
+cas "voix = le montage de même durée" '[[ "$(P "print(S.bande_son(c)[0].name)")" == "x.reel.mp4" ]]'
+
+# 5b. pas de validation avant d'avoir vu les images
+cas "sans storyboard fabriqué : pas ok" '[[ "$(P "print(S.verification(c)[\"ok\"])")" == False ]]'
+echo '[{"i":0,"t0":0,"t1":2}]' > "$T/v/compo/storyboard/plans.json"; mkdir -p "$T/v/compo/storyboard/img"
+for k in debut change fin; do touch "$T/v/compo/storyboard/img/p00-$k.jpg"; done
+
+# 6. vérification : un commentaire ouvert bloque, vérifié ou résolu le ferme, toute modif après validation se voit
+echo '{}' > "$T/v/compo/retouches.json"; P "S.appliquer(c)"
+J="$T/v/compo/storyboard/journal.jsonl"
+echo '{"type":"commentaire","plan":0,"moment":"debut","selecteur":"#p0","texte":"plus gros","envoye":true,"id":"a1"}' > "$J"
+echo '{"type":"reponse","plan":0,"id":"a1","texte":"FAIT","code":0}' >> "$J"
+cas "Claude a fini mais pas contrôlé : ouvert" '[[ "$(P "print(S.verification(c)[\"ouverts\"])")" == 1 ]]'
+echo '{"type":"verif","plan":0,"id":"a1","verdict":"pas fait","raison":"x"}' >> "$J"
+cas "contrôleur : pas fait = ouvert" '[[ "$(P "print(S.verification(c)[\"ok\"])")" == False ]]'
+echo '{"type":"verif","plan":0,"id":"a1","verdict":"fait","raison":"x"}' >> "$J"
+echo '{"type":"commentaire","plan":0,"moment":"fin","selecteur":"#p0","texte":"note","envoye":false,"id":"b2"}' >> "$J"
+cas "note non résolue : ouvert" '[[ "$(P "print(S.verification(c)[\"ouverts\"])")" == 1 ]]'
+echo '{"type":"resolu","id":"b2"}' >> "$J"
+cas "tout vérifié ou résolu : ok" '[[ "$(P "print(S.verification(c)[\"ok\"])")" == True ]]'
+P "S.ecrire_json(c / \"storyboard/valide.json\", {\"index\": S.empreinte(c)})"
+cas "verifier : validé" 'python3 "$SB/serveur.py" verifier "$T/v/compo" >/dev/null'
+echo "<!-- retouche à la main -->" >> "$T/v/compo/index.html"
+cas "modifié après validation : refusé" '! python3 "$SB/serveur.py" verifier "$T/v/compo" >/dev/null'
+
+echo "TEST STORYBOARD : $([ $ko = 0 ] && echo OK || echo ÉCHEC) ($ok cas, $ko échec(s))"
+[ $ko = 0 ]

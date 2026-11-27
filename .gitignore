@@ -1,0 +1,22 @@
+# Minimum enforced by public-audit. Add to it, never remove from it.
+.env
+.env.*
+*.token
+token
+*.log
+logs/
+config.json
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.DS_Store
+
+# Local state and captured content (adapt to the project)
+vault/
+data/
+out/
+
+# Storyboard state written next to a composition
+storyboard/
+retouches.json

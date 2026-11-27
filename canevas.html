@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Storyboard motion</title>
+<style>
+:root{--fond:#1e1e1e;--panneau:#2c2c2c;--trait:#3d3d3d;--texte:#e6e6e6;--doux:#9a9a9a;--bleu:#0d99ff;--vert:#14ae5c;--rouge:#f24822;--orange:#ffa629;--aside:340px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--fond);color:var(--texte);font:12px/1.4 Inter,-apple-system,system-ui,sans-serif}
+header{position:fixed;top:0;left:0;right:0;height:48px;background:var(--panneau);border-bottom:1px solid var(--trait);display:flex;align-items:center;gap:14px;padding:0 16px;z-index:20}
+header b{font-size:13px}
+#msg{color:var(--doux);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#etatv{display:flex;align-items:center;gap:8px;flex:none}
+.pastille{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:99px;background:var(--fond);border:1px solid var(--trait);cursor:pointer;white-space:nowrap}
+.pastille i{width:8px;height:8px;border-radius:50%;background:var(--rouge)}.pastille.ok i{background:var(--vert)}.pastille.att i{background:var(--orange)}
+#valider{background:var(--bleu);color:#fff;border:0;border-radius:6px;padding:7px 12px;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+#valider:disabled{background:#3d3d3d;color:#888;cursor:not-allowed}
+#valider.fait{background:var(--vert)}
+#zoomb{display:flex;align-items:center;gap:4px;flex:none}
+#zoom{color:var(--doux);min-width:40px;text-align:center}
+#vue{position:fixed;top:48px;left:0;right:var(--aside);bottom:0;overflow:hidden;cursor:default}
+#vue.main{cursor:grab}
+#monde{position:absolute;left:0;top:0;transform-origin:0 0;padding:48px;display:grid;grid-template-columns:repeat(2,max-content);column-gap:110px}
+.rangee{display:flex;gap:20px;margin-bottom:56px;align-items:flex-start}
+.carte{width:216px;height:384px;background:#fff;color:#111;border-radius:3px;padding:18px 16px;display:flex;flex-direction:column;gap:8px;margin-top:22px}
+.carte small{color:#888;font-size:10px;letter-spacing:.04em}
+.carte h3{margin:0;font-size:18px;line-height:1.15;letter-spacing:-.01em}
+.carte .statut{font-size:10px;display:flex;align-items:center;gap:5px;color:#555}.carte .statut i{width:7px;height:7px;border-radius:50%}
+.carte p{margin:0;font-size:11px;line-height:1.45;color:#444;flex:1;overflow:hidden}
+.carte button{background:#111;color:#fff;border:0;border-radius:6px;padding:8px;font:inherit;font-weight:600;cursor:pointer}
+.carte button:disabled{opacity:.4}
+.cadre{position:relative}
+.cadre .nom{height:22px;color:var(--doux);font-size:11px;display:flex;align-items:center;gap:6px}.cadre .nom .t{margin-left:auto}
+.cadre .nom a{color:var(--doux);text-decoration:none;opacity:0;transition:opacity .15s}.cadre:hover .nom a{opacity:1}.cadre .nom a:hover{color:var(--texte)}
+.ecran{position:relative;width:216px;height:384px;background:#000;overflow:visible;outline:1px solid #0000}
+.ecran:hover{outline:1px solid var(--bleu)}
+.ecran img{width:100%;height:100%;display:block}
+.ecran iframe{position:absolute;left:0;top:0;width:1080px;height:1920px;border:0;transform-origin:0 0;transform:scale(.2);pointer-events:none;background:#000}
+.ecran .calque{position:absolute;inset:0;cursor:default}
+.vivant{outline:2px solid var(--bleu)!important}
+.cadre{position:relative}.cadre:has(.vivant){z-index:5}
+.survol{position:absolute;border:calc(1px / var(--z,1)) solid var(--bleu);pointer-events:none}
+.sel{position:absolute;border:calc(1.5px / var(--z,1)) solid var(--bleu);pointer-events:none}
+.sel i{position:absolute;--t:calc(9px / var(--z,1));width:var(--t);height:var(--t);background:#fff;border:calc(1.5px / var(--z,1)) solid var(--bleu);pointer-events:auto}
+.sel i.se{right:calc(var(--t) / -2);bottom:calc(var(--t) / -2);cursor:nwse-resize}
+.sel i.nw{left:calc(var(--t) / -2);top:calc(var(--t) / -2)}.sel i.ne{right:calc(var(--t) / -2);top:calc(var(--t) / -2)}.sel i.sw{left:calc(var(--t) / -2);bottom:calc(var(--t) / -2)}
+.sel span{position:absolute;bottom:100%;left:0;background:var(--bleu);color:#fff;font-size:calc(10px / var(--z,1));padding:0 calc(4px / var(--z,1));white-space:nowrap;margin-bottom:calc(2px / var(--z,1))}
+.pin{position:absolute;--p:calc(22px / var(--z,1));width:var(--p);height:var(--p);margin-top:calc(var(--p) * -1);border-radius:50% 50% 50% 8%;font-size:calc(10px / var(--z,1))!important;background:var(--rouge);color:#fff;font-size:10px;display:grid;place-items:center;cursor:pointer;z-index:3}
+.vivant .pin{pointer-events:none;opacity:.45}
+.pin.fait{background:var(--vert)}.pin.att{background:var(--orange)}
+.travail{position:absolute;inset:0;background:#000a;display:grid;place-items:center;color:#fff;font-size:11px;text-align:center;padding:10px}
+.film{width:216px;margin-top:20px}.film:empty{display:none}
+.film video{width:216px;border-radius:2px}
+aside{position:fixed;top:48px;right:0;width:var(--aside);bottom:0;background:var(--panneau);border-left:1px solid var(--trait);overflow:auto;z-index:10}
+.onglets{display:flex;gap:2px;padding:0 8px;border-bottom:1px solid var(--trait)}
+.onglets button{flex:none;background:none;border:0;color:var(--doux);padding:12px 8px;font:inherit;font-weight:500;cursor:pointer;white-space:nowrap}
+.onglets button:hover{color:var(--texte)}
+.onglets b[hidden]{display:none}
+.onglets b{display:inline-block;min-width:16px;margin-left:4px;padding:0 4px;border-radius:8px;background:var(--rouge);color:#fff;font-size:10px;line-height:16px;text-align:center}
+.onglets button.on{color:var(--texte);box-shadow:inset 0 -2px var(--bleu)}
+.sec{padding:14px 16px;border-bottom:1px solid var(--trait)}
+.sec h4{margin:0 0 8px;font-size:11px;font-weight:600}
+.ligne{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:6px}
+.champ{min-width:0;display:flex;align-items:center;background:var(--fond);border:1px solid var(--trait);border-radius:4px;padding:0 6px;height:26px}
+.champ:focus-within{border-color:var(--bleu)}
+.champ label{color:var(--doux);width:16px;font-size:10px}
+.champ input{flex:1;min-width:0;width:100%;background:none;border:0;color:var(--texte);font:inherit;outline:none}
+.champ input[type=color]{flex:0 0 18px;height:18px;padding:0;border:0}
+textarea{width:100%;min-height:56px;background:var(--fond);color:var(--texte);border:1px solid var(--trait);border-radius:4px;padding:6px;font:inherit;resize:vertical}
+pre{white-space:pre-wrap;word-break:break-all;font:10px/1.45 ui-monospace,Menlo,monospace;color:#c7c7c7;margin:0;max-height:420px;overflow:auto}
+.vide{color:var(--doux);padding:18px 16px;line-height:1.5}
+.com{padding:12px 16px;border-bottom:1px solid var(--trait);cursor:pointer}.com:hover{background:#ffffff08}
+.com .haut{display:flex;align-items:center;gap:6px;margin-bottom:4px}.com .haut .q{color:var(--doux);font-size:10px;margin-left:auto}
+.badge{font-size:10px;padding:1px 6px;border-radius:8px;color:#fff;background:var(--rouge)}.badge.fait,.badge.resolu{background:var(--vert)}.badge.controle,.badge.claude{background:var(--orange)}
+.com .txt{margin:2px 0}.com .raison{color:var(--doux);font-size:11px;margin-top:4px}
+.com .act{margin-top:8px;display:flex;gap:6px}
+.filtre{display:flex;gap:6px;padding:10px 16px;border-bottom:1px solid var(--trait)}
+.calques div{padding:4px 6px;border-radius:3px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.calques div:hover{background:#ffffff10}.calques div.on{background:#0d99ff33}
+button.petit{background:var(--fond);color:var(--texte);border:1px solid var(--trait);border-radius:4px;padding:5px 8px;font:inherit;cursor:pointer}
+#outils{position:fixed;bottom:18px;left:calc((100% - var(--aside))/2);transform:translateX(-50%);background:var(--panneau);border:1px solid var(--trait);border-radius:10px;padding:4px;display:flex;gap:2px;z-index:15}
+#outils button{background:none;border:0;color:var(--texte);width:36px;height:32px;border-radius:7px;cursor:pointer;display:grid;place-items:center}
+#outils button:hover{background:#ffffff12}#outils svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#outils button.on{background:var(--bleu)}
+header button.petit{padding:4px 8px}
+#bulle{position:fixed;z-index:30;width:270px;background:var(--panneau);border:1px solid var(--trait);border-radius:8px;padding:10px;box-shadow:0 8px 24px #0008;display:none}
+#bulle .cible{color:var(--doux);font-size:10px;margin-bottom:6px}
+#bulle .envoi{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.fil{font-size:11px;margin:6px 0 0;padding-left:8px;border-left:2px solid var(--rouge)}
+.fil.rep{border-color:var(--vert);color:#c7c7c7}
+</style>
+</head>
+<body>
+<header><b id="titre">Storyboard</b><span id="msg">chargement…</span>
+  <div id="zoomb"><button class="petit" id="zmoins" title="Dézoomer">−</button><span id="zoom">40 %</span><button class="petit" id="zplus" title="Zoomer">+</button><button class="petit" id="z0" title="Tout voir (1)">Ajuster</button></div>
+  <div id="etatv"><span class="pastille" id="pastille" title="Ce qui reste avant de valider"><i></i><span>…</span></span><button id="valider" disabled>Valider le storyboard</button></div></header>
+<div id="vue"><div id="monde"></div></div>
+<div id="outils">
+  <button id="o-sel" class="on" title="Sélectionner et déplacer (V)"><svg viewBox="0 0 16 16"><path d="M3 2l9.5 5.2-4.3 1.1-1.9 4.2z"/></svg></button>
+  <button id="o-main" title="Se déplacer dans le canevas (H, ou espace)"><svg viewBox="0 0 16 16"><path d="M5.5 8V3.5a1 1 0 012 0V7m0-4.5a1 1 0 012 0V7m0-3a1 1 0 012 0v4.5c0 3-1.8 5-4.5 5S3 11 2.5 9.5L1.8 7.6a1 1 0 011.8-.8L5.5 9"/></svg></button>
+  <button id="o-com" title="Commenter un élément (C)"><svg viewBox="0 0 16 16"><path d="M8 2.5c3.3 0 5.5 2.2 5.5 5s-2.2 5-5.5 5c-.9 0-1.8-.2-2.5-.5L2.5 13.5l1-2.7C2.8 9.9 2.5 8.8 2.5 7.5c0-2.8 2.2-5 5.5-5z"/></svg></button>
+</div>
+<aside>
+  <div class="onglets"><button data-o="props" class="on">Propriétés</button><button data-o="calques">Calques</button><button data-o="code">Code</button><button data-o="fil">Commentaires<b id="ncom" hidden>0</b></button></div>
+  <div id="panneau"></div>
+</aside>
+<div id="bulle"><div class="cible"></div><textarea placeholder="@Claude …"></textarea>
+  <div class="envoi"><label><input type="checkbox" checked> Envoyer à Claude</label><button class="petit">Envoyer</button></div></div>
+<script>
+const $ = s => document.querySelector(s);
+const MOM = [["debut", "Start"], ["change", "Change"], ["fin", "End"]];
+const S = 0.2;  // échelle d'une image : 1080x1920 -> 216x384
+let E = null, zoom = 0.4, px = 0, py = 0, outil = "sel", onglet = "props";
+let vivant = null;   // {plan, moment, t, ifr, doc, ecran}
+let sel = null;      // élément sélectionné dans l'image vivante
+const v = {};        // version des images par plan
+const sale = new Set();  // plans dont les images clés ne montrent pas encore une retouche
+const msg = t => $("#msg").textContent = t;
+const post = (u, b) => fetch(u, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(b)})
+  .then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.erreur || r.status); return j; });
+
+// ---------- canevas : zoom et déplacement ----------
+function ajuster() {  // toute la largeur du storyboard dans la vue
+  const m = $("#monde"), r = $("#vue").getBoundingClientRect();
+  zoom = Math.min(1, Math.max(0.15, (r.width - 24) / m.scrollWidth)); px = 12; py = 8; poser(); placerSel();
+}
+function zoomer(f) { const r = $("#vue").getBoundingClientRect(), mx = r.width / 2, my = r.height / 2, z = Math.min(3, Math.max(0.1, zoom * f)); px = mx - (mx - px) * z / zoom; py = my - (my - py) * z / zoom; zoom = z; poser(); placerSel(); }
+$("#zmoins").onclick = () => zoomer(1 / 1.25); $("#zplus").onclick = () => zoomer(1.25); $("#z0").onclick = ajuster;
+function poser() { document.documentElement.style.setProperty("--z", zoom); $("#monde").style.transform = `translate(${px}px,${py}px) scale(${zoom})`; $("#zoom").textContent = Math.round(zoom * 100) + " %"; }
+$("#vue").addEventListener("wheel", e => {
+  e.preventDefault();
+  if (e.ctrlKey || e.metaKey) {
+    const r = $("#vue").getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    const z = Math.min(3, Math.max(0.1, zoom * Math.exp(-e.deltaY * 0.01)));
+    px = mx - (mx - px) * z / zoom; py = my - (my - py) * z / zoom; zoom = z;
+  } else { px -= e.deltaX; py -= e.deltaY; }
+  poser(); placerSel();
+}, {passive: false});
+let glisse = null, espace = false;
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input,textarea")) return;
+  if (e.code === "Space") { espace = true; $("#vue").classList.add("main"); e.preventDefault(); }
+  if (e.key === "1") ajuster();
+  if (e.key === "v") choisirOutil("sel"); if (e.key === "h") choisirOutil("main"); if (e.key === "c") choisirOutil("com");
+  if (e.key === "Escape") { deselect(); $("#bulle").style.display = "none"; }
+});
+document.addEventListener("keyup", e => { if (e.code === "Space") { espace = false; $("#vue").classList.toggle("main", outil === "main"); } });
+$("#vue").addEventListener("mousedown", e => {
+  if (outil === "main" || espace || e.button === 1 || !e.target.closest(".ecran,.carte,.film")) {
+    glisse = {x: e.clientX - px, y: e.clientY - py}; e.preventDefault();
+  }
+});
+document.addEventListener("mousemove", e => { if (glisse) { px = e.clientX - glisse.x; py = e.clientY - glisse.y; poser(); } });
+document.addEventListener("mouseup", () => glisse = null);
+function choisirOutil(o) { outil = o; ["sel", "main", "com"].forEach(k => $("#o-" + k).classList.toggle("on", k === o)); $("#vue").classList.toggle("main", o === "main"); }
+$("#o-sel").onclick = () => choisirOutil("sel"); $("#o-main").onclick = () => choisirOutil("main"); $("#o-com").onclick = () => choisirOutil("com");
+
+// ---------- état ----------
+async function charger() {
+  E = await (await fetch("/etat")).json();
+  $("#titre").textContent = E.titre;
+  if (!E.plans) return decouper();
+  dessiner(); ajuster(); panneau(); etatVerif();
+}
+async function rafraichir() {
+  const avant = E ? E.travaux : {};
+  E = await (await fetch("/etat")).json();
+  for (const k of Object.keys(avant)) if (!E.travaux[k]) { v[k] = Date.now(); majRangee(+k); }
+  for (const k of Object.keys(E.travaux)) majRangee(+k);
+  const sig = JSON.stringify(E.commentaires.map(c => c.etat));
+  if (sig !== rafraichir.sig) { rafraichir.sig = sig; E.plans.forEach(p => majRangee(p.i)); }
+  if (onglet === "fil" && !document.activeElement.closest("#panneau")) panneau();
+  etatVerif();
+}
+setInterval(rafraichir, 3000);
+
+// ---------- vérification : quand est-ce que c'est bon ----------
+const OUVERT = c => !["fait", "resolu"].includes(c.etat);
+function etatVerif() {
+  if (!E || !E.verification) return;
+  const V = E.verification, ouverts = E.commentaires.filter(OUVERT), enCours = ouverts.filter(c => ["claude", "controle"].includes(c.etat));
+  const n = $("#ncom"); n.hidden = !ouverts.length; n.textContent = ouverts.length;
+  const p = $("#pastille"), b = $("#valider");
+  let t, cls;
+  if (sale.size) { t = "images à refaire (Échap)"; cls = "att"; }
+  else if (Object.keys(E.travaux).length) { t = "Claude travaille…"; cls = "att"; }
+  else if (!V.ok) { t = V.ouverts ? `${V.ouverts} commentaire(s) à finir` : "retouche perdue"; cls = ""; }
+  else { t = V.commentaires ? `${V.commentaires} commentaire(s), tous vérifiés` : "rien d'ouvert"; cls = "ok"; }
+  p.className = "pastille " + cls; p.querySelector("span").textContent = t; p.title = V.problemes.join("\n") || "tout est vérifié";
+  b.disabled = !(V.ok && !sale.size);
+  b.classList.toggle("fait", V.valide);
+  b.textContent = V.valide ? "Validé ✓" : V.modifie_apres ? "Revalider le storyboard" : "Valider le storyboard";
+}
+$("#pastille").onclick = () => { onglet = "fil"; ongletsMaj(); panneau(); };
+$("#valider").onclick = async () => {
+  try { await post("/valider", {}); msg("storyboard validé : l'empreinte de la composition est figée dans storyboard/valide.json"); await rafraichir(); }
+  catch (er) { msg("pas encore : " + er.message); }
+};
+
+// ---------- découpage en plans, lu dans la composition elle-même ----------
+function iframeCompo() {
+  const f = document.createElement("iframe");
+  f.src = "/compo/index.html?v=" + Date.now();
+  return f;
+}
+function pret(f) {
+  return new Promise((ok, ko) => {
+    const t0 = Date.now();
+    const att = () => {
+      try { const w = f.contentWindow; if (w && w.__timelines && w.__timelines.main && w.document.readyState === "complete") return ok(w); } catch (e) {}
+      if (Date.now() - t0 > 20000) return ko(new Error("la composition ne charge pas sa timeline"));
+      setTimeout(att, 100);
+    };
+    att();
+  });
+}
+function caler(w, t) {  // la composition à l'instant t : timeline + vidéos
+  w.__timelines.main.pause(); w.__timelines.main.seek(t, false);
+  for (const vid of w.document.querySelectorAll("video")) {
+    const st = parseFloat(vid.dataset.start || "0"), ms = parseFloat(vid.dataset.mediaStart || vid.dataset.offset || "0");
+    vid.pause(); try { vid.currentTime = Math.max(0, t - st + ms); } catch (e) {}
+  }
+}
+function visible(w, el) {
+  let n = el;
+  while (n && n.nodeType === 1) {
+    const cs = w.getComputedStyle(n);
+    if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) < 0.05) return false;
+    n = n.parentElement;
+  }
+  const r = el.getBoundingClientRect();
+  return r.width > 2 && r.height > 2 && r.right > 0 && r.bottom > 0 && r.left < 1080 && r.top < 1920;
+}
+async function decouper() {
+  msg("je lis les plans de la composition…");
+  const f = iframeCompo(); f.style.cssText = "position:fixed;left:-3000px;top:0;width:1080px;height:1920px";
+  document.body.appendChild(f);
+  const w = await pret(f), d = w.document, tl = w.__timelines.main, total = tl.duration();
+  let plans = null, source = "";
+  const decl = d.getElementById("plans");
+  if (decl) { plans = JSON.parse(decl.textContent); source = "bloc #plans"; }
+  if (!plans) {
+    const racine = d.querySelector("[data-composition-id]") || d.body;
+    let cands = [...d.querySelectorAll("[data-plan], .sec")];
+    if (!cands.length) cands = [...racine.children].filter(x => !/^(SCRIPT|STYLE|AUDIO)$/.test(x.tagName));
+    const pas = 0.1, vis = cands.map(() => []);
+    for (let t = 0; t <= total; t += pas) { caler(w, t); cands.forEach((c, k) => vis[k].push(visible(w, c))); }
+    const iv = [];
+    cands.forEach((c, k) => {
+      const part = vis[k].filter(Boolean).length / vis[k].length;
+      if (part > 0.7 || part === 0) return;  // calque présent tout du long (elle, sous-titres) : pas un plan
+      let a = null;
+      vis[k].forEach((on, j) => { if (on && a === null) a = j; if (!on && a !== null) { iv.push([a * pas, j * pas, c]); a = null; } });
+      if (a !== null) iv.push([a * pas, total, c]);
+    });
+    iv.sort((x, y) => x[0] - y[0]);
+    plans = [];
+    for (const [a, b, c] of iv) {
+      if (b - a < 0.4) continue;
+      const prec = plans[plans.length - 1];
+      if (prec && a < prec.t1 - 0.05) prec.t1 = Math.max(prec.t0 + 0.4, a);
+      const mid = (a + b) / 2; caler(w, mid);
+      const txt = (c.innerText || "").replace(/\s+/g, " ").trim().slice(0, 140);
+      plans.push({t0: +a.toFixed(2), t1: +b.toFixed(2), titre: c.id || c.className || c.tagName.toLowerCase(), description: txt});
+    }
+    source = cands.length ? "sections visibles" : "";
+    if (!plans.length) {  // rien à découper : des tranches de 4 s
+      for (let a = 0; a < total; a += 4) plans.push({t0: a, t1: Math.min(total, a + 4), titre: "tranche", description: ""});
+      source = "tranches de 4 s";
+    }
+  }
+  f.remove();
+  msg(`${plans.length} plans (${source}), je fabrique les images clés (1 à 2 min)…`);
+  await post("/plans", {plans, source});
+  await charger(); msg(`${E.plans.length} plans`);
+}
+
+// ---------- dessin des rangées ----------
+function dessiner() {
+  const m = $("#monde"); m.innerHTML = "";
+  for (const p of E.plans) { const r = document.createElement("div"); r.className = "rangee"; r.id = "r" + p.i; m.appendChild(r); majRangee(p.i); }
+  poser(); msg(`${E.plans.length} plans · clique une image pour la rendre vivante`);
+}
+const pad = n => String(n).padStart(2, "0");
+function majRangee(i) {
+  const p = E.plans[i], r = document.getElementById("r" + i); if (!r || !p) return;
+  if (vivant && vivant.plan === i && !E.travaux[i]) return;  // ne pas casser l'image en cours d'édition
+  const coms = (E.commentaires || []).filter(c => c.plan === i), ouv = coms.filter(OUVERT);
+  const brut = /^(p\d+|sec|tranche|div|[\w]+-p\d+|elle|jeu|split|plein)$/i.test(p.titre || "");
+  const titre = brut && p.description ? p.description.split(/\s+/).slice(0, 6).join(" ") : (p.titre || "");
+  const img = k => `/compo/storyboard/img/p${pad(i)}-${k}.jpg?v=${v[i] || 0}`;
+  r.innerHTML = `
+    <div class="carte"><small>S${pad(i + 1)} · ${p.t0.toFixed(2)} → ${p.t1.toFixed(2)} s${brut ? " · " + esc(p.titre) : ""}</small>
+      <h3>${esc(titre)}</h3><p>${esc(p.description || "")}</p>
+      ${coms.length ? `<div class="statut"><i style="background:var(--${ouv.length ? "rouge" : "vert"})"></i>${ouv.length ? ouv.length + " commentaire(s) ouvert(s)" : coms.length + " commentaire(s), vérifié(s)"}</div>` : ""}
+      <button data-fab>Fabriquer ce plan</button></div>
+    ${MOM.map(([k, nom], j) => `<div class="cadre"><div class="nom"><span>S${pad(i + 1)} ${nom}</span><a href="${img(k)}" target="_blank" title="Ouvrir l'image">⤢</a><a href="${img(k)}" download="S${pad(i + 1)}-${nom}.jpg" title="Télécharger">↓</a><span class="t">${p.instants[j].toFixed(2)} s</span></div>
+      <div class="ecran" data-m="${k}"><img src="${img(k)}" draggable="false">
+      ${coms.filter(c => c.moment === k && c.x != null).map(c => `<div class="pin ${OUVERT(c) ? (["claude", "controle"].includes(c.etat) ? "att" : "") : "fait"}" style="left:${c.x * 100}%;top:${c.y * 100}%" title="${esc(c.texte)}">${coms.indexOf(c) + 1}</div>`).join("")}
+      ${E.travaux[i] ? `<div class="travail">${E.travaux[i]}</div>` : ""}</div></div>`).join("")}
+    <div class="film"></div>`;
+  r.querySelector("[data-fab]").onclick = async e => {
+    e.target.disabled = true; msg(`S${pad(i + 1)} : je fabrique le plan (≈ 1 min)…`);
+    try { const j = await post("/fabriquer", {plan: i}); r.querySelector(".film").innerHTML = `<div class="nom" style="color:var(--doux);height:20px">S${pad(i + 1)} en mouvement</div><video controls autoplay loop src="${j.video}?v=${Date.now()}"></video>`; msg(`S${pad(i + 1)} fabriqué`); }
+    catch (er) { msg("échec : " + er.message); }
+    e.target.disabled = false;
+  };
+  r.querySelectorAll(".ecran").forEach((ec, j) => ec.addEventListener("mousedown", ev => {
+    if (outil === "main" || espace) return;
+    if (!vivant || vivant.ecran !== ec) { ev.stopPropagation(); rendreVivant(i, MOM[j][0], p.instants[j], ec); }
+  }));
+}
+function aller(i) {  // amène la rangée du plan au centre de la vue
+  const r = document.getElementById("r" + i); if (!r) return;
+  const v0 = $("#vue").getBoundingClientRect(), b = r.getBoundingClientRect();
+  px += v0.left + v0.width / 2 - (b.left + b.width / 2); py += v0.top + v0.height / 3 - b.top; poser(); placerSel();
+  r.animate([{filter: "drop-shadow(0 0 0 #0d99ff)"}, {filter: "drop-shadow(0 0 16px #0d99ff)"}, {filter: "none"}], {duration: 1200});
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
+
+// ---------- image vivante : sélectionner, déplacer, redimensionner ----------
+async function rendreVivant(i, moment, t, ec) {
+  quitterVivant(i);  // les images du plan qu'on garde ouvert se refont quand on le quitte
+  ec.classList.add("vivant");
+  const f = iframeCompo(); ec.appendChild(f);
+  const cal = document.createElement("div"); cal.className = "calque"; ec.appendChild(cal);
+  vivant = {plan: i, moment, t, ifr: f, ecran: ec, cal};
+  msg(`S${pad(i + 1)} ${moment} : chargement…`);
+  const w = await pret(f); caler(w, t);
+  await new Promise(r => setTimeout(r, 350));
+  if (!vivant || vivant.ifr !== f) return;
+  vivant.w = w; vivant.doc = w.document;
+  const bloc = w.document.getElementById("retouches"); if (bloc) bloc.remove();  // la page tient les retouches en direct
+  for (const s of Object.keys(E.retouches)) appliquerLocal(s);
+  ec.querySelector("img").style.visibility = "hidden";
+  msg(`S${pad(i + 1)} ${moment} vivante · clic = sélectionner, glisser = déplacer, coin = taille`);
+  cal.addEventListener("mousemove", survol);
+  cal.addEventListener("mouseleave", () => ec.querySelectorAll(".survol").forEach(x => x.remove()));
+  cal.addEventListener("mousedown", appui);
+}
+function quitterVivant(garder) {
+  if (!vivant) return refaireSales(garder);
+  const {ecran, ifr, cal} = vivant;
+  ifr.remove(); cal.remove(); ecran.classList.remove("vivant");
+  ecran.querySelectorAll(".survol,.sel").forEach(x => x.remove());
+  const img = ecran.querySelector("img"); if (img) img.style.visibility = "";
+  vivant = null; sel = null; panneau();
+  refaireSales(garder);
+}
+async function refaireSales(garder) {
+  for (const i of [...sale]) if (i !== garder) { sale.delete(i); await refaire(i); }
+  etatVerif();
+}
+function plansTouches(s) {  // une retouche dans #pN ne touche que ce plan ; ailleurs, tous les plans
+  const m = s.match(/^#([\w-]+)/), P = E.plans.filter(p => m && p.titre === m[1]);
+  return (P.length ? P : E.plans).map(p => p.i);
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !e.target.closest("input,textarea")) quitterVivant(); });
+function echelleEcran() { return vivant.ecran.getBoundingClientRect().width / 1080; }
+function sousPoint(ev) {
+  const r = vivant.ecran.getBoundingClientRect(), k = echelleEcran();
+  const x = (ev.clientX - r.left) / k, y = (ev.clientY - r.top) / k;
+  const tous = vivant.doc.elementsFromPoint(x, y).filter(el => !/^(HTML|BODY)$/.test(el.tagName) && !el.matches("[data-composition-id]") && visible(vivant.w, el));
+  return {x, y, el: tous[0] || null, tous};
+}
+function boite(el, cls, etiquette) {
+  const b = el.getBoundingClientRect(), k = S;  // repère local de l'image (216 px pour 1080)
+  const d = document.createElement("div"); d.className = cls;
+  d.style.cssText = `left:${b.left * k}px;top:${b.top * k}px;width:${b.width * k}px;height:${b.height * k}px`;
+  if (etiquette) d.innerHTML = `<span>${esc(etiquette)}</span><i class="nw"></i><i class="ne"></i><i class="sw"></i><i class="se"></i>`;
+  return d;
+}
+function survol(ev) {
+  if (!vivant || !vivant.doc) return;
+  vivant.ecran.querySelectorAll(".survol").forEach(x => x.remove());
+  const {el} = sousPoint(ev); if (el && el !== sel) vivant.ecran.appendChild(boite(el, "survol"));
+}
+function placerSel() {
+  if (!vivant || !sel) return;
+  vivant.ecran.querySelectorAll(".sel").forEach(x => x.remove());
+  const b = boite(sel, "sel", nomEl(sel)); vivant.ecran.appendChild(b);
+  b.querySelector(".se").addEventListener("mousedown", tirerTaille);
+}
+function nomEl(el) { return el.id ? "#" + el.id : el.tagName.toLowerCase() + (el.classList[0] ? "." + el.classList[0] : ""); }
+const ID_SUR = /^[A-Za-z_][\w-]*$/;
+function selecteur(el) {  // id, sinon chemin depuis l'ancêtre qui a un id, sinon depuis body : la grammaire du serveur
+  const parts = []; let n = el;
+  while (n && !(n.id && ID_SUR.test(n.id)) && n.parentElement && !/^(BODY|HTML)$/.test(n.tagName)) {
+    parts.unshift(`${n.tagName.toLowerCase()}:nth-child(${[...n.parentElement.children].indexOf(n) + 1})`);
+    n = n.parentElement;
+  }
+  return [n && n.id && ID_SUR.test(n.id) ? "#" + n.id : "body", ...parts].join(" > ");
+}
+function choisir(el) { sel = el; placerSel(); onglet = onglet === "fil" ? "props" : onglet; ongletsMaj(); panneau(); }
+function deselect() { sel = null; if (vivant) vivant.ecran.querySelectorAll(".sel").forEach(x => x.remove()); panneau(); }
+function retouche(s) { return (E.retouches[s] = E.retouches[s] || {}); }
+
+function appui(ev) {
+  if (!vivant.doc) return;
+  ev.stopPropagation(); ev.preventDefault();
+  const pt = sousPoint(ev);
+  if (outil === "com") { if (pt.el) bulle(pt.el, ev, pt); return; }
+  if (!pt.el) return deselect();
+  const el = (sel && pt.tous.includes(sel)) ? sel : pt.el;  // garder la sélection si on glisse dedans
+  if (el !== sel) choisir(el);
+  const s = selecteur(el), R = retouche(s), x0 = +(R.x || 0), y0 = +(R.y || 0), k = echelleEcran();
+  const a = {x: ev.clientX, y: ev.clientY}; let bouge = false;
+  const mv = e => {
+    const dx = (e.clientX - a.x) / k, dy = (e.clientY - a.y) / k;
+    if (Math.abs(dx) + Math.abs(dy) > 3) bouge = true;
+    if (!bouge) return;
+    el.style.setProperty("translate", `${x0 + dx}px ${y0 + dy}px`, "important"); placerSel();
+  };
+  const up = async e => {
+    document.removeEventListener("mousemove", mv); document.removeEventListener("mouseup", up);
+    if (!bouge) return;
+    const dx = (e.clientX - a.x) / k, dy = (e.clientY - a.y) / k;
+    await envoyer(s, {x: Math.round(x0 + dx), y: Math.round(y0 + dy)});
+  };
+  document.addEventListener("mousemove", mv); document.addEventListener("mouseup", up);
+}
+function tirerTaille(ev) {
+  ev.stopPropagation(); ev.preventDefault();
+  const el = sel, s = selecteur(el), R = retouche(s), e0 = +(R.echelle || 1), b = el.getBoundingClientRect(), a = ev.clientX, k = echelleEcran();
+  const mv = e => { const f = Math.max(0.1, e0 * (1 + (e.clientX - a) / k / Math.max(40, b.width))); el.style.setProperty("scale", f.toFixed(3), "important"); placerSel(); };
+  const up = async e => {
+    document.removeEventListener("mousemove", mv); document.removeEventListener("mouseup", up);
+    const f = Math.max(0.1, e0 * (1 + (e.clientX - a) / k / Math.max(40, b.width)));
+    await envoyer(s, {echelle: +f.toFixed(3)});
+  };
+  document.addEventListener("mousemove", mv); document.addEventListener("mouseup", up);
+}
+async function envoyer(s, props) {
+  const pl = vivant ? vivant.plan : null, mo = vivant ? vivant.moment : null;  // vivant peut changer pendant l'attente
+  try {
+    const j = await post("/retouche", {selecteur: s, props, plan: pl, moment: mo});
+    E.retouches[s] = j.ligne.apres; E.journal.push(j.ligne);
+    appliquerLocal(s); placerSel(); panneau();
+    plansTouches(s).forEach(i => sale.add(i)); etatVerif();
+    msg(`${nomEl(sel || {tagName: "élément", classList: []})} : ${Object.entries(props).map(([k, x]) => k + " " + x).join(", ")} · écrit dans la composition`);
+  } catch (er) { msg("refusé : " + er.message); }
+}
+function appliquerLocal(s) {  // même rendu que le bloc #retouches posé dans index.html
+  if (!vivant || !vivant.doc) return;
+  const el = vivant.doc.querySelector(s), p = E.retouches[s] || {}; if (!el) return;
+  const set = (k, val) => val == null ? el.style.removeProperty(k) : el.style.setProperty(k, val, "important");
+  set("translate", (p.x != null || p.y != null) ? `${p.x || 0}px ${p.y || 0}px` : null);
+  set("scale", p.echelle != null ? String(p.echelle) : null);
+  set("rotate", p.rotation != null ? p.rotation + "deg" : null);
+  set("font-size", p.taille != null ? p.taille + "px" : null);
+  set("color", p.couleur || null); set("background", p.fond || null);
+  if (p.texte != null) el.textContent = p.texte;
+}
+async function refaire(i) {
+  E.travaux[i] = "je refais les 3 images…"; majRangee(i);
+  try { await post("/refaire", {plans: [i]}); } catch (er) { msg("échec : " + er.message); }
+  delete E.travaux[i]; v[i] = Date.now(); majRangee(i);
+}
+
+// ---------- commentaire épinglé sur l'élément ----------
+let cibleCom = null;
+function bulle(el, ev, pt) {
+  const r = vivant.ecran.getBoundingClientRect();
+  cibleCom = {el, s: selecteur(el), x: (ev.clientX - r.left) / r.width, y: (ev.clientY - r.top) / r.height, plan: vivant.plan, moment: vivant.moment, t: vivant.t};
+  const b = $("#bulle"); b.style.display = "block";
+  b.style.left = Math.min(innerWidth - 560, ev.clientX + 14) + "px"; b.style.top = Math.min(innerHeight - 160, ev.clientY) + "px";
+  b.querySelector(".cible").textContent = `S${pad(vivant.plan + 1)} ${vivant.moment} › ${nomEl(el)}`;
+  const ta = b.querySelector("textarea"); ta.value = "@Claude "; ta.focus();
+}
+async function envoyerCom() {
+  const b = $("#bulle"), texte = b.querySelector("textarea").value.replace(/^@Claude\s*/i, "").trim();
+  if (!texte || !cibleCom) return;
+  const envoyerAClaude = b.querySelector("input[type=checkbox]").checked;
+  try {
+    const j = await post("/commentaire", {plan: cibleCom.plan, moment: cibleCom.moment, t: cibleCom.t, selecteur: cibleCom.s,
+      x: cibleCom.x, y: cibleCom.y, texte, envoyer: envoyerAClaude, texte_element: (cibleCom.el.innerText || "").trim()});
+    E.journal.push(j.ligne); b.style.display = "none";
+    if (envoyerAClaude) { E.travaux[cibleCom.plan] = "Claude travaille sur ce plan…"; quitterVivant(); majRangee(cibleCom.plan); }
+    msg(envoyerAClaude ? "envoyé à Claude, le plan se refait tout seul" : "commentaire noté");
+  } catch (er) { msg("refusé : " + er.message); }
+}
+$("#bulle button").onclick = envoyerCom;
+$("#bulle textarea").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); envoyerCom(); } });
+
+// ---------- panneau de droite ----------
+document.querySelectorAll(".onglets button").forEach(b => b.onclick = () => { onglet = b.dataset.o; ongletsMaj(); panneau(); });
+function ongletsMaj() { document.querySelectorAll(".onglets button").forEach(b => b.classList.toggle("on", b.dataset.o === onglet)); }
+const toile = document.createElement("canvas").getContext("2d", {willReadFrequently: true});
+function hex(c) {  // oklch, rgb, nom : tout ce que le navigateur sait peindre
+  toile.clearRect(0, 0, 1, 1); toile.fillStyle = "#000"; toile.fillStyle = c; toile.fillRect(0, 0, 1, 1);
+  const [r, g, b, a] = toile.getImageData(0, 0, 1, 1).data;
+  return a === 0 ? "#000000" : "#" + [r, g, b].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+function panneau() {
+  const P = $("#panneau");
+  if (onglet === "fil") {
+    const NOM = {note: "à faire", claude: "Claude travaille", controle: "pas encore contrôlé", "pas fait": "pas fait", fait: "vérifié", resolu: "résolu"};
+    const L = (E ? E.commentaires : []).slice().reverse(), ouv = L.filter(OUVERT);
+    if (!L.length) { P.innerHTML = `<div class="vide">Aucun commentaire.<br>Outil bulle (C), puis clic sur un élément d'une image.<br><br>Un commentaire envoyé à Claude est fait par Claude, puis <b>contrôlé par un second agent</b> qui compare les images avant et après. Il passe au vert seulement si le contrôleur le voit fait.</div>`; return; }
+    P.innerHTML = `<div class="filtre" style="color:var(--doux)">${ouv.length ? ouv.length + " ouvert(s) sur " + L.length : "Tout est fermé : " + L.length + " vérifié(s) ou résolu(s)"}</div>` +
+      L.map((c, k) => `<div class="com" data-k="${k}"><div class="haut"><b>S${pad(c.plan + 1)}</b><span class="badge ${c.etat.replace(" ", "")}">${NOM[c.etat] || c.etat}</span><span class="q">${esc(c.moment)} · ${esc((c.ts || "").slice(11, 16))}</span></div>
+        <div class="txt">${esc(c.texte)}</div>${c.raison ? `<div class="raison">${c.qui === "verif" ? "Contrôleur : " : "Claude : "}${esc(c.raison)}</div>` : ""}
+        <div class="act">${c.envoye && ["controle", "pas fait"].includes(c.etat) && !E.travaux[c.plan] ? `<button class="petit" data-v="${esc(c.cle)}">Revérifier</button>` : ""}${OUVERT(c) ? `<button class="petit" data-r="${esc(c.cle)}">Marquer résolu</button>` : `<button class="petit" data-o="${esc(c.cle)}">Rouvrir</button>`}</div></div>`).join("");
+    P.querySelectorAll("[data-v]").forEach(b => b.onclick = async () => { b.disabled = true; try { await post("/reverifier", {cle: b.dataset.v}); } catch (er) { msg(er.message); } await rafraichir(); panneau(); });
+    P.querySelectorAll(".com").forEach(d => d.onclick = e => { if (e.target.closest("button")) return; const c = L[+d.dataset.k]; aller(c.plan); });
+    P.querySelectorAll("[data-r],[data-o]").forEach(b => b.onclick = async () => { await post(b.dataset.r ? "/resoudre" : "/rouvrir", {cle: b.dataset.r || b.dataset.o}); await rafraichir(); panneau(); });
+    return;
+  }
+  if (!sel) { P.innerHTML = `<div class="vide">${vivant ? "Clique un élément de l'image." : "Clique une image clé pour la rendre vivante, puis un élément."}</div>`; return; }
+  const s = selecteur(sel), R = E.retouches[s] || {}, cs = vivant.w.getComputedStyle(sel);
+  if (onglet === "code") { P.innerHTML = `<div class="sec"><h4>${esc(s)}</h4><pre>${esc(sel.outerHTML.slice(0, 3000))}</pre></div>`; return; }
+  if (onglet === "calques") {
+    const racine = sel.closest("[data-plan], .sec") || vivant.doc.querySelector("[data-composition-id]");
+    const L = []; (function parc(n, d) { for (const c of n.children) { if (/^(SCRIPT|STYLE)$/.test(c.tagName) || !visible(vivant.w, c)) continue; L.push([c, d]); if (d < 4) parc(c, d + 1); } })(racine, 0);
+    P.innerHTML = `<div class="sec calques">${L.map(([c, d], k) => `<div data-k="${k}" class="${c === sel ? "on" : ""}" style="padding-left:${6 + d * 12}px">${esc(nomEl(c))} <span style="color:var(--doux)">${esc((c.childElementCount ? "" : (c.textContent || "").trim()).slice(0, 24))}</span></div>`).join("")}</div>`;
+    P.querySelectorAll("[data-k]").forEach(x => x.onclick = () => { choisir(L[+x.dataset.k][0]); onglet = "calques"; ongletsMaj(); panneau(); });
+    return;
+  }
+  const feuille = !sel.childElementCount && (sel.textContent || "").trim();
+  P.innerHTML = `
+    <div class="sec"><h4>${esc(nomEl(sel))}</h4><div style="color:var(--doux);font-size:10px;word-break:break-all">${esc(s)}</div></div>
+    <div class="sec"><h4>Position</h4><div class="ligne">
+      <div class="champ"><label>X</label><input data-p="x" type="number" value="${R.x || 0}"></div>
+      <div class="champ"><label>Y</label><input data-p="y" type="number" value="${R.y || 0}"></div>
+      <div class="champ"><label>⤢</label><input data-p="echelle" type="number" step="0.05" value="${R.echelle || 1}"></div>
+      <div class="champ"><label>↻</label><input data-p="rotation" type="number" value="${R.rotation || 0}"></div></div></div>
+    <div class="sec"><h4>Apparence</h4><div class="ligne">
+      <div class="champ"><input data-p="couleur" type="color" value="${R.couleur || hex(cs.color)}"><input readonly value="texte"></div>
+      <div class="champ"><input data-p="fond" type="color" value="${R.fond || hex(cs.backgroundColor)}"><input readonly value="fond"></div>
+      <div class="champ"><label>Aa</label><input data-p="taille" type="number" value="${R.taille || Math.round(parseFloat(cs.fontSize))}"></div>
+      <button class="petit" data-raz>Réinitialiser</button></div></div>
+    ${feuille ? `<div class="sec"><h4>Texte</h4><textarea data-p="texte">${esc(R.texte ?? sel.textContent.trim())}</textarea></div>` : ""}`;
+  P.querySelectorAll("[data-p]").forEach(inp => inp.onchange = () => {
+    const k = inp.dataset.p; let val = inp.value;
+    if (!["couleur", "fond", "texte"].includes(k)) val = +val;
+    envoyer(s, {[k]: val});
+  });
+  P.querySelector("[data-raz]").onclick = () => envoyer(s, {x: null, y: null, echelle: null, rotation: null, couleur: null, fond: null, taille: null, texte: null});
+}
+
+charger().catch(e => msg("erreur : " + e.message));
+</script>
+</body>
+</html>
