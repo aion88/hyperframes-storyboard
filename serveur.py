@@ -538,6 +538,17 @@ def verification(c, occupe=False):
     }
 
 
+def images_perimees(c):
+    """Vrai si index.html est plus récent que la plus ancienne image clé (composition reconstruite depuis)."""
+    try:
+        jpgs = list((c / "storyboard/img").glob("p*-*.jpg"))
+        return bool(jpgs) and (c / "index.html").stat().st_mtime > min(
+            j.stat().st_mtime for j in jpgs
+        )
+    except OSError:
+        return False
+
+
 def source_de(c):
     for nom in ("outils/construire.py", "construire.py", "build.py"):
         if (c / nom).exists():
@@ -554,6 +565,35 @@ class Etat:
         self.verrou = threading.Lock()
         self.travaux = {}  # plan -> message en cours
         self.claude = False  # un seul claude -p à la fois, et rien d'autre n'écrit pendant ce temps
+        self.essai = 0.0  # dernier essai de refonte automatique des images périmées
+
+    def refondre_si_perimees(self):
+        """index.html reconstruit après les images : on les refait seul, en tâche de fond (un essai par 2 min)."""
+        c = self.c
+        if self.travaux or self.claude or time.time() - self.essai < 120:
+            return
+        if not images_perimees(c):
+            return
+        P = lire_json(c / "storyboard/plans.json", None)
+        if not P:
+            return
+        self.essai = time.time()
+        cles = [str(p["i"]) for p in P]
+        for k in cles:
+            self.travaux[k] = "images périmées, je les refais…"
+
+        def tache():
+            try:
+                with self.verrou:
+                    images(c, P)
+                noter(c, {"type": "images-refaites", "n": len(P)})
+            except Exception as e:  # snapshot impossible (rendu en cours...) : on réessaiera plus tard
+                noter(c, {"type": "images-echec", "erreur": str(e)[:200]})
+            finally:
+                for k in cles:
+                    self.travaux.pop(k, None)
+
+        threading.Thread(target=tache, daemon=True).start()
 
 
 def serveur(c, port):
@@ -640,6 +680,7 @@ def serveur(c, port):
             if u == "/":
                 return self.fichier(ICI / "canevas.html")
             if u == "/etat":
+                E.refondre_si_perimees()
                 return self.envoyer(
                     200,
                     {

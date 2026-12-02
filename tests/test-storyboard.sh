@@ -80,5 +80,22 @@ cas "verifier : validé" 'python3 "$SB/serveur.py" verifier "$T/v/compo" >/dev/n
 echo "<!-- retouche à la main -->" >> "$T/v/compo/index.html"
 cas "modifié après validation : refusé" '! python3 "$SB/serveur.py" verifier "$T/v/compo" >/dev/null'
 
+# 5. images périmées (index.html reconstruit après les images) : refaites seules, pas de boucle, pas de refonte à tort
+mkdir -p "$T/v/compo/storyboard/img"; echo '[{"i":0,"instants":[0.1,0.5,1.0]}]' > "$T/v/compo/storyboard/plans.json"
+for k in debut change fin; do : > "$T/v/compo/storyboard/img/p00-$k.jpg"; done
+touch -t 202001010000 "$T/v/compo/storyboard/img/"*.jpg
+cas "images plus vieilles que index.html : périmées" '[[ "$(P "print(S.images_perimees(c))")" == True ]]'
+touch "$T/v/compo/storyboard/img/"*.jpg
+cas "images plus récentes : pas périmées" '[[ "$(P "print(S.images_perimees(c))")" == False ]]'
+touch -t 202001010000 "$T/v/compo/storyboard/img/"*.jpg
+P "
+import time
+n=[]
+S.images=lambda c,P,q=None: (n.append(1), [f.touch() for f in (c/'storyboard/img').glob('*.jpg')])
+E=S.Etat(c); E.refondre_si_perimees(); time.sleep(0.5)
+E.essai=0; E.refondre_si_perimees(); time.sleep(0.5)
+print(len(n), S.images_perimees(c), E.travaux)" > "$T/refonte.txt"
+cas "refonte seule : une fois, puis plus périmées, travaux vidés" '[[ "$(cat "$T/refonte.txt")" == "1 False {}" ]]'
+
 echo "TEST STORYBOARD : $([ $ko = 0 ] && echo OK || echo ÉCHEC) ($ok cas, $ko échec(s))"
 [ $ko = 0 ]
