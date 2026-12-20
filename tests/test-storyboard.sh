@@ -97,5 +97,19 @@ E.essai=0; E.refondre_si_perimees(); time.sleep(0.5)
 print(len(n), S.images_perimees(c), E.travaux)" > "$T/refonte.txt"
 cas "refonte seule : une fois, puis plus périmées, travaux vidés" '[[ "$(cat "$T/refonte.txt")" == "1 False {}" ]]'
 
+# 6. /compo/index.html reçoit window.__timelines à la volée ; le fichier sur disque reste intact
+mkdir -p "$T/w/compo"
+echo '<!doctype html><html><head><title>t</title></head><body><script>window.__timelines["main"]={};</script></body></html>' > "$T/w/compo/index.html"
+echo 'body{}' > "$T/w/compo/a.css"; cp "$T/w/compo/index.html" "$T/w/avant.html"
+PORT=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
+python3 "$SB/serveur.py" "$T/w/compo" --port "$PORT" >/dev/null 2>&1 & SRV=$!
+for _ in {1..30}; do curl -s -o /dev/null "http://127.0.0.1:$PORT/compo/a.css" && break; sleep 0.2; done
+curl -s "http://127.0.0.1:$PORT/compo/index.html" > "$T/w/servi.html"
+curl -s "http://127.0.0.1:$PORT/compo/a.css" > "$T/w/servi.css"
+kill $SRV 2>/dev/null; wait $SRV 2>/dev/null
+cas "serveur : window.__timelines amorcé avant le script de la composition" 'grep -q "<head><script>window.__timelines=window.__timelines||{};</script>" "$T/w/servi.html"'
+cas "serveur : index.html sur disque inchangé" 'cmp -s "$T/w/avant.html" "$T/w/compo/index.html"'
+cas "serveur : autre fichier servi sans amorce" '[[ "$(cat "$T/w/servi.css")" == "body{}" ]]'
+
 echo "TEST STORYBOARD : $([ $ko = 0 ] && echo OK || echo ÉCHEC) ($ok cas, $ko échec(s))"
 [ $ko = 0 ]
