@@ -708,6 +708,21 @@ def serveur(c, port):
                 f = (c / u[len("/compo/") :]).resolve()
                 if c.resolve() not in f.parents and f != c.resolve():
                     return self.envoyer(403, {"erreur": "hors du dossier"})
+                if f == (c / "index.html").resolve() and f.is_file():
+                    # Hors de l'aperçu HyperFrames, rien n'initialise window.__timelines : une composition qui
+                    # écrit window.__timelines["main"] sans le créer plante. On l'amorce à la volée (le fichier
+                    # sur disque n'est pas modifié ; le rendu réel passe par le runtime HyperFrames).
+                    html = f.read_text(encoding="utf-8")
+                    amorce = "<script>window.__timelines=window.__timelines||{};</script>"
+                    html = re.sub(r"(<head[^>]*>)", lambda m: m.group(1) + amorce, html, count=1, flags=re.I) if re.search(r"<head[^>]*>", html, re.I) else amorce + html
+                    data = html.encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Content-Length", str(len(data)))
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    self.wfile.write(data)
+                    return
                 return self.fichier(f)
             return self.envoyer(404, {"erreur": "introuvable"})
 
